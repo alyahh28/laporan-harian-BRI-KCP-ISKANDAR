@@ -80,7 +80,7 @@ export default function EmployeeLayout({ user, onRequestLogout, children }) {
           </div>
           <div className="min-w-0">
             <span className="block truncate text-sm font-extrabold tracking-wide text-white">
-              BRI RELATIONSHIP
+              RMHub
             </span>
             <span className="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-200/90">
               <span className="h-1.5 w-1.5 rounded-full bg-[#FF7401]" />

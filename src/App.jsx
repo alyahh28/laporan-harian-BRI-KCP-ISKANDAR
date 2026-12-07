@@ -44,11 +44,11 @@ function AuthPage({
 }) {
   return (
     <main className="auth-wrapper">
-      <section className="glass-outer-card" aria-label="Autentikasi BRI">
+      <section className="glass-outer-card" aria-label="Autentikasi RMHub">
         <div className="brand-panel">
           <img className="brand-logo" src={briLogo} alt="BRI" />
           <div className="brand-copy">
-            <p className="brand-eyebrow">BRI DIGITAL</p>
+            <p className="brand-eyebrow">RMHub</p>
             <h1>Lebih mudah, dalam satu akses.</h1>
             <p className="brand-description">
               Kelola kebutuhan perbankan Anda dengan pengalaman yang praktis

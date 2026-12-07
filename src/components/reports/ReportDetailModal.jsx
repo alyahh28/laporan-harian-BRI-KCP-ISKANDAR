@@ -25,7 +25,7 @@ export default function ReportDetailModal({
         <header className="report-print-header">
           <img src="/Img/bri-logo.png" alt="Bank BRI" />
           <div>
-            <p>BRI DIGITAL</p>
+            <p>RMHub</p>
             <h1>LAPORAN KUNJUNGAN NASABAH</h1>
             <span>
               {(record.formType || formType) === 'rmft'
@@ -36,7 +36,7 @@ export default function ReportDetailModal({
         </header>
 
         <p className="report-print-intro">
-          Berikut disampaikan laporan kegiatan dan tindak lanjut nasabah yang telah dicatat melalui aplikasi Laporan Harian Relationship Manager.
+          Berikut disampaikan laporan kegiatan dan tindak lanjut nasabah yang telah dicatat melalui aplikasi RMHub.
         </p>
 
         <table className="report-print-table">

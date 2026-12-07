@@ -816,13 +816,16 @@ export default function AdminDashboard({ user, onLogout, onUpdateUser }) {
                 </div>
 
                 {/* Batang Bulanan */}
-                <div className="relative ml-8 flex h-44 items-end justify-between gap-1.5 pt-2 sm:h-52 sm:gap-2.5">
+                <div className="relative ml-8 flex h-44 items-stretch justify-between gap-1.5 pt-2 sm:h-52 sm:gap-2.5">
                   {currentYearMonthly.map((monthData, index) => {
                     const value = chartSeriesSummary.values[index];
                     const isCurrentMonth = selectedYear === nowParts.year && index === nowParts.month;
                     const totalPct = value > 0
-                      ? Math.max(6, (value / chartSeriesSummary.scaleMax) * 100)
+                      ? Math.max(8, (value / chartSeriesSummary.scaleMax) * 100)
                       : 0;
+                    const barHeightPx = value > 0
+                      ? Math.max(10, Math.round((totalPct / 100) * 148))
+                      : 4;
                     const rmftShare = value > 0 && chartFilter === 'all'
                       ? (monthData.rmft / value) * 100
                       : chartFilter === 'rmft'
@@ -848,10 +851,10 @@ export default function AdminDashboard({ user, onLogout, onUpdateUser }) {
 
                         {/* Batang Stacked */}
                         <div
-                          className={`relative flex w-full max-w-9 cursor-pointer flex-col-reverse overflow-hidden rounded-t-lg transition-all duration-500 ${
+                          className={`relative flex w-full max-w-9 shrink-0 cursor-pointer flex-col-reverse overflow-hidden rounded-t-lg transition-all duration-500 ${
                             value === 0 ? 'bg-slate-200/70' : 'shadow-xs group-hover:brightness-110'
                           }`}
-                          style={{ height: value > 0 ? `${totalPct}%` : '4px' }}
+                          style={{ height: `${barHeightPx}px` }}
                         >
                           {rmftShare > 0 && (
                             <div
