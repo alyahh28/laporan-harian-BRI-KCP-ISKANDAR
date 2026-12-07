@@ -680,100 +680,96 @@ export default function TransactionForm({
 
       <div className="relative z-10">
         {/* Top Navbar Header */}
-        <header className="sticky top-0 z-30 w-full backdrop-blur-md bg-white/90 border-b border-slate-200/70 shadow-xs transition-all duration-300 print:hidden">
-          <div className="h-1 bg-[#FF7401] w-full" />
+        <header className={`${isAdmin ? 'relative lg:sticky lg:top-0' : 'sticky top-0'} z-30 w-full border-b border-slate-200/80 bg-white/82 shadow-[0_4px_20px_-8px_rgba(1,65,129,0.14)] backdrop-blur-xl transition-all duration-300 print:hidden`}>
+          <div className={`h-1 w-full ${isAdmin ? 'hidden bg-gradient-to-r from-[#0A5AA3] via-[#014181] to-[#FF7401] lg:block' : 'bg-gradient-to-r from-[#014181] via-[#0A5AA3] to-[#FF7401]'}`} />
           <div
             className={`${
               viewMode === 'reports'
-                ? 'mx-auto w-full max-w-7xl px-4 sm:px-8'
+                ? 'mx-auto w-full max-w-7xl px-3.5 sm:px-6'
                 : 'max-w-4xl mx-auto px-3.5 sm:px-6'
-            } py-2.5 sm:py-3 flex items-center justify-between gap-2`}
+            } py-2.5 sm:py-3 flex items-center justify-between gap-3`}
           >
-            {/* Tombol Kembali / Navigasi View */}
-            {viewMode === 'reports' ? (
-              <button
-                type="button"
-                onClick={() => (
-                  isAllReports || returnToDashboard ? onBack() : switchViewMode('form')
-                )}
-                className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full border border-slate-200/80 bg-white hover:bg-slate-50 text-[#014181] text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer group"
-                title={
-                  isAllReports || returnToDashboard
-                    ? 'Kembali ke dashboard'
-                    : 'Kembali ke Formulir Input'
-                }
-              >
-                <svg
-                  className="w-4 h-4 text-[#014181] group-hover:-translate-x-0.5 transition-transform"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+            {/* Tombol Kembali & Konteks Halaman */}
+            <div className="flex min-w-0 items-center gap-2.5">
+              {viewMode === 'reports' ? (
+                <button
+                  type="button"
+                  onClick={() => (
+                    isAllReports || returnToDashboard ? onBack() : switchViewMode('form')
+                  )}
+                  className="group flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-bold text-[#014181] shadow-2xs transition-all hover:border-[#014181]/30 hover:bg-blue-50/60 active:scale-95"
+                  title={
+                    isAllReports || returnToDashboard
+                      ? 'Kembali ke dashboard'
+                      : 'Kembali ke Formulir Input'
+                  }
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2.5"
-                    d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                  />
-                </svg>
-                <span>
-                  {isAllReports || returnToDashboard
-                    ? isAllReports ? 'Dashboard Admin' : 'Dashboard'
-                    : 'Formulir Input'}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onBack}
-                className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full border border-slate-200/80 bg-white hover:bg-slate-50 text-[#014181] text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer group"
-                title="Kembali ke Beranda"
-              >
-                <svg
-                  className="w-4 h-4 text-[#014181] group-hover:-translate-x-0.5 transition-transform"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+                  <Icon name="arrowLeft" size={14} className="transition-transform group-hover:-translate-x-0.5" />
+                  <span>
+                    {isAllReports || returnToDashboard
+                      ? isAllReports ? 'Dashboard' : 'Dashboard'
+                      : 'Formulir'}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="group flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-bold text-[#014181] shadow-2xs transition-all hover:border-[#014181]/30 hover:bg-blue-50/60 active:scale-95"
+                  title="Kembali ke Beranda"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2.5"
-                    d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                  />
-                </svg>
-                <span>Beranda</span>
-              </button>
-            )}
+                  <Icon name="arrowLeft" size={14} className="transition-transform group-hover:-translate-x-0.5" />
+                  <span>Beranda</span>
+                </button>
+              )}
+
+              <div className="hidden min-w-0 border-l border-slate-200 pl-2.5 sm:block">
+                <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF7401]">
+                  {viewMode === 'reports' ? (isAllReports ? 'Arsip Laporan' : 'Daftar Laporan') : 'Input Laporan'}
+                </p>
+                <p className="truncate text-xs font-extrabold text-[#014181]">
+                  {isAllReports ? 'Semua Laporan RMFT & RM SME' : title}
+                </p>
+              </div>
+            </div>
 
             {/* Toggle View & User Profile */}
-            <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => navigate('/tindak-lanjut')}
-                className="inline-flex items-center gap-1.5 h-9 sm:h-10 px-3 rounded-full border border-[#FF7401]/40 bg-[#FF7401]/10 text-[11px] font-bold text-[#B34A02] hover:bg-[#FF7401]/20 active:scale-95 transition-all cursor-pointer"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-orange-200/90 bg-orange-50/80 px-3 text-xs font-bold text-[#B34A02] transition-all hover:border-[#FF7401] hover:bg-orange-50 active:scale-95"
                 title="Buka menu Tindak Lanjut"
               >
-                <Icon name="target" size={14} />
+                <Icon name="target" size={15} />
                 <span className="hidden sm:inline">Tindak Lanjut</span>
               </button>
 
-              {/* User Profile Pill */}
-              <div className="flex items-center h-9 sm:h-10 gap-2 p-1 pr-3 rounded-full border border-slate-200/80 bg-white shadow-xs">
-                <span className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#014181] text-white text-xs font-bold ring-2 ring-[#FF7401]/40 overflow-hidden shrink-0">
+              {/* User Profile Chip */}
+              <div className="flex h-10 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 p-1 pr-2.5 shadow-2xs sm:pr-3">
+                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#014181] to-[#0A5AA3] text-[11px] font-extrabold text-white">
                   {user?.photo ? (
                     <img
                       src={user.photo}
                       alt={user?.name || 'Foto'}
-                      className="w-full h-full object-cover"
+                      className="h-full w-full rounded-lg object-cover"
                     />
                   ) : (
                     user?.name?.slice(0, 2).toUpperCase() || 'RM'
                   )}
+                  <span
+                    className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500"
+                    aria-hidden="true"
+                  />
                 </span>
-                <span className="text-xs font-bold text-[#014181] max-w-[90px] sm:max-w-none truncate hidden sm:inline">
-                  {user?.name || 'Insan BRILiaN'}
-                </span>
+                <div className="hidden flex-col items-start text-left sm:flex">
+                  <span className="max-w-[120px] truncate text-xs font-extrabold leading-tight text-[#014181]">
+                    {user?.name || 'Insan BRILiaN'}
+                  </span>
+                  <span className="text-[10px] font-bold text-[#D95D00]">
+                    {user?.role || 'Pegawai'}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

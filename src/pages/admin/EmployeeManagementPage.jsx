@@ -6,10 +6,17 @@ import { isAdminRole } from '../../config/rolesConfig.jsx';
 import { recordActivity } from '../auth/activityLog.js';
 import { supabase } from '../../config/supabaseClient.js';
 
+function getInitials(name) {
+  const parts = String(name || 'RM').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return String(name || 'RM').slice(0, 2).toUpperCase();
+}
+
 export default function EmployeeManagementPage({ user, onBack, onLogout, onUpdateUser }) {
   const [showProfile, setShowProfile] = useState(false);
   const [profiles, setProfiles] = useState([]);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'employee' | 'admin'
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
@@ -26,7 +33,7 @@ export default function EmployeeManagementPage({ user, onBack, onLogout, onUpdat
         for (let offset = 0; ; offset += pageSize) {
           const { data, error } = await supabase
             .from('profiles')
-            .select('id, name, email, role')
+            .select('id, name, email, role, job_title, photo_url')
             .order('name')
             .order('id')
             .range(offset, offset + pageSize - 1);
@@ -62,11 +69,16 @@ export default function EmployeeManagementPage({ user, onBack, onLogout, onUpdat
 
   const filteredProfiles = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return profiles;
-    return profiles.filter((profile) =>
-      `${profile.name || ''} ${profile.email || ''} ${profile.role || ''}`.toLowerCase().includes(query),
-    );
-  }, [profiles, search]);
+    return profiles.filter((profile) => {
+      const matchesRole = roleFilter === 'all'
+        || (roleFilter === 'admin' ? isAdminRole(profile.role) : !isAdminRole(profile.role));
+      const matchesQuery = !query
+        || `${profile.name || ''} ${profile.email || ''} ${profile.role || ''} ${profile.job_title || ''}`
+          .toLowerCase()
+          .includes(query);
+      return matchesRole && matchesQuery;
+    });
+  }, [profiles, search, roleFilter]);
 
   const updateEmployeeRole = async (profile, role) => {
     if (!isAdminRole(user?.role) || profile.id === user.id || profile.role === role) return;
@@ -85,19 +97,15 @@ export default function EmployeeManagementPage({ user, onBack, onLogout, onUpdat
       setProfiles((current) => current.map((item) => (
         item.id === profile.id ? { ...item, role } : item
       )));
-      setNotice(`Role ${profile.name || profile.email} berhasil diperbarui.`);
+      setNotice(`Role ${profile.name || profile.email} berhasil diperbarui menjadi ${role}.`);
       recordActivity(user, 'Mengubah role pegawai', `${profile.name || profile.email}: ${role}`);
     }
     setUpdatingProfileId('');
   };
 
-  const handleLogout = () => {
-    onLogout();
-  };
-
   if (!isAdminRole(user?.role)) {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#C9DCEF] p-5">
+      <main className="grid min-h-screen place-items-center bg-[#DCEAF7] p-5">
         <section className="max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
           <h1 className="text-lg font-bold text-[#014181]">Akses khusus Admin</h1>
           <p className="mt-2 text-sm text-slate-600">Halaman pengelolaan pegawai hanya dapat dibuka oleh Admin.</p>
@@ -115,67 +123,156 @@ export default function EmployeeManagementPage({ user, onBack, onLogout, onUpdat
 
   const employeeCount = profiles.filter((profile) => !isAdminRole(profile.role)).length;
   const adminCount = profiles.length - employeeCount;
+  const employeeRatio = profiles.length ? Math.round((employeeCount / profiles.length) * 100) : 0;
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[#C9DCEF] font-sans text-slate-800">
+    <main className="relative min-h-screen overflow-x-hidden bg-[#DCEAF7] pb-12 font-sans text-slate-800">
       <div
-        className="fixed inset-0 pointer-events-none bg-linear-to-b from-[#C9DCEF] via-[#A9C6E5] to-[#C9DCEF]"
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, 0.88), transparent 38%), radial-gradient(ellipse at 92% 10%, rgba(255, 116, 1, 0.11), transparent 28%), radial-gradient(ellipse at 78% 85%, rgba(1, 65, 129, 0.1), transparent 40%), linear-gradient(135deg, #edf5fc 0%, #dceaf7 48%, #e9f2fb 100%)',
+        }}
         aria-hidden="true"
       />
       <div className="relative z-10">
         <Navbar
           user={user}
-          onLogout={handleLogout}
+          onLogout={onLogout}
           onOpenProfile={() => setShowProfile(true)}
         />
 
-        <div className="mx-auto max-w-6xl space-y-5 px-3.5 pb-10 pt-4 sm:px-6 sm:pt-6">
-          <section className="flex flex-col gap-4 rounded-2xl border border-blue-900/30 bg-linear-to-br from-[#014181] via-[#002D5B] to-[#001D3D] p-5 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between sm:rounded-3xl sm:p-7">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-orange-300">Administrasi</p>
-              <h1 className="mt-2 text-xl font-extrabold sm:text-2xl">Pengelolaan Pegawai</h1>
-              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-blue-100 sm:text-sm">
-                Lihat akun terdaftar dan atur hak akses Admin atau Pegawai.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20"
-            >
-              <Icon name="arrowLeft" size={15} />
-              Kembali ke Dashboard
-            </button>
-          </section>
-
-          <section aria-label="Ringkasan akun" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {[
-              { label: 'Semua Akun', value: profiles.length },
-              { label: 'Pegawai', value: employeeCount },
-              { label: 'Admin', value: adminCount },
-            ].map((item) => (
-              <div key={item.label} className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-sm">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{item.label}</p>
-                <strong className="mt-1 block text-2xl font-extrabold text-[#014181]">{item.value}</strong>
-              </div>
-            ))}
-          </section>
-
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-sm sm:rounded-3xl">
-            <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="mx-auto max-w-6xl space-y-5 px-3.5 pt-3 sm:px-6 sm:pt-4">
+          {/* Hero Header */}
+          <section className="relative overflow-hidden rounded-2xl border border-blue-900/30 bg-gradient-to-br from-[#014181] via-[#002D5B] to-[#001A38] p-5 text-white shadow-xl shadow-blue-950/15 sm:rounded-3xl sm:p-7">
+            <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#FF7401]/25 blur-3xl" aria-hidden="true" />
+            <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-sm font-bold text-[#014181]">Daftar Akun</h2>
-                <p className="mt-1 text-xs text-slate-500">Akun Anda sendiri tidak dapat diubah dari halaman ini.</p>
+                <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-orange-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF7401]" />
+                  Administrasi Akun
+                </p>
+                <h1 className="mt-2.5 text-xl font-extrabold sm:text-2xl">Pengelolaan Pegawai</h1>
+                <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-blue-100/90 sm:text-sm">
+                  Lihat seluruh akun Relationship Manager yang terdaftar dan kelola hak akses Admin atau Pegawai secara aman.
+                </p>
               </div>
-              <label className="sr-only" htmlFor="employee-search">Cari pegawai</label>
-              <input
-                id="employee-search"
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari nama atau email..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs sm:max-w-xs"
-              />
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/20"
+              >
+                <Icon name="arrowLeft" size={15} />
+                Kembali ke Dashboard
+              </button>
+            </div>
+          </section>
+
+          {/* 3 Enhanced Stat Cards */}
+          <section aria-label="Ringkasan akun" className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#014181] to-[#0A5AA3]" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Semua Akun</p>
+                  <strong className="mt-1.5 block text-3xl font-extrabold text-[#014181]">
+                    {isLoading ? '—' : profiles.length}
+                  </strong>
+                  <p className="mt-1 text-[11px] text-slate-500">Terdaftar di sistem</p>
+                </div>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#014181]/10 text-[#014181]">
+                  <Icon name="users" size={20} />
+                </span>
+              </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0A5AA3] to-sky-400" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pegawai (RM)</p>
+                  <strong className="mt-1.5 block text-3xl font-extrabold text-[#014181]">
+                    {isLoading ? '—' : employeeCount}
+                  </strong>
+                  <p className="mt-1 text-[11px] text-slate-500">{employeeRatio}% dari total akun</p>
+                </div>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-50 text-[#0A5AA3]">
+                  <Icon name="user" size={20} />
+                </span>
+              </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#FF7401] to-amber-400" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Administrator</p>
+                  <strong className="mt-1.5 block text-3xl font-extrabold text-[#014181]">
+                    {isLoading ? '—' : adminCount}
+                  </strong>
+                  <p className="mt-1 text-[11px] text-slate-500">Pemilik akses penuh</p>
+                </div>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-orange-50 text-[#FF7401]">
+                  <Icon name="shield" size={20} />
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Account Directory Card */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-sm sm:rounded-3xl">
+            <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#014181]">
+                  <span className="h-4 w-1.5 rounded-full bg-[#FF7401]" />
+                  Daftar Akun ({filteredProfiles.length})
+                </h2>
+                <p className="mt-1 pl-3.5 text-xs text-slate-500">
+                  Akun Anda sendiri dikunci untuk mencegah perubahan hak akses secara tidak sengaja.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div
+                  className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold"
+                  role="group"
+                  aria-label="Filter peran akun"
+                >
+                  {[
+                    { value: 'all', label: `Semua (${profiles.length})` },
+                    { value: 'employee', label: `Pegawai (${employeeCount})` },
+                    { value: 'admin', label: `Admin (${adminCount})` },
+                  ].map((tab) => (
+                    <button
+                      key={tab.value}
+                      type="button"
+                      onClick={() => setRoleFilter(tab.value)}
+                      className={`cursor-pointer rounded-lg px-2.5 py-1.5 transition ${
+                        roleFilter === tab.value
+                          ? 'bg-[#014181] text-white shadow-xs'
+                          : 'text-slate-600 hover:text-[#014181]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative">
+                  <label className="sr-only" htmlFor="employee-search">Cari pegawai</label>
+                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400">
+                    <Icon name="search" size={14} />
+                  </span>
+                  <input
+                    id="employee-search"
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Cari nama, jabatan, atau email..."
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-9 text-xs text-slate-700 outline-none transition focus:border-[#014181] focus:ring-2 focus:ring-[#014181]/15 sm:w-64"
+                  />
+                </div>
+              </div>
             </div>
 
             {loadError && (
@@ -195,55 +292,105 @@ export default function EmployeeManagementPage({ user, onBack, onLogout, onUpdat
             )}
 
             {isLoading ? (
-              <p className="p-8 text-center text-xs text-slate-500" role="status">Memuat daftar akun...</p>
-            ) : filteredProfiles.length ? (
-              <div className="divide-y divide-slate-100">
-                {filteredProfiles.map((profile) => (
-                  <article
-                    key={profile.id}
-                    className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${
-                        isAdminRole(profile.role) ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-[#014181]'
-                      }`}>
-                        <Icon name="user" size={18} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-800">
-                          {profile.name || 'Tanpa nama'}{profile.id === user.id ? ' (Anda)' : ''}
-                        </p>
-                        <p className="truncate text-xs text-slate-500">{profile.email || 'Email tidak tersedia'}</p>
-                      </div>
-                    </div>
-                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-                      <span>Role</span>
-                      <select
-                        aria-label={`Role untuk ${profile.name || profile.email}`}
-                        value={isAdminRole(profile.role) ? 'Admin' : 'Pegawai'}
-                        disabled={profile.id === user.id || updatingProfileId === profile.id}
-                        onChange={(event) => updateEmployeeRole(profile, event.target.value)}
-                        className="min-w-32 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#014181] disabled:opacity-60"
-                      >
-                        <option value="Pegawai">Pegawai</option>
-                        <option value="Admin">Admin</option>
-                      </select>
-                    </label>
-                  </article>
+              <div className="space-y-3 p-5" role="status">
+                {[1, 2, 3, 4].map((skeleton) => (
+                  <div key={skeleton} className="h-14 animate-pulse rounded-xl bg-slate-100" />
                 ))}
               </div>
+            ) : filteredProfiles.length ? (
+              <div className="divide-y divide-slate-100">
+                {filteredProfiles.map((profile) => {
+                  const isProfileAdmin = isAdminRole(profile.role);
+                  const isSelf = profile.id === user.id;
+
+                  return (
+                    <article
+                      key={profile.id}
+                      className="flex flex-col gap-3 px-4 py-4 transition hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span
+                          className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-extrabold ring-2 ${
+                            isProfileAdmin
+                              ? 'bg-orange-100 text-[#B34A02] ring-orange-200'
+                              : 'bg-blue-50 text-[#014181] ring-blue-100'
+                          }`}
+                        >
+                          {profile.photo_url ? (
+                            <img
+                              src={profile.photo_url}
+                              alt={profile.name || 'Foto'}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            getInitials(profile.name)
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="truncate text-sm font-bold text-slate-800">
+                              {profile.name || 'Tanpa nama'}
+                            </p>
+                            {isSelf && (
+                              <span className="rounded-full bg-[#014181]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#014181]">
+                                Anda
+                              </span>
+                            )}
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                isProfileAdmin
+                                  ? 'bg-orange-50 text-[#B34A02]'
+                                  : 'bg-sky-50 text-[#0A5AA3]'
+                              }`}
+                            >
+                              {isProfileAdmin ? 'Admin' : 'Pegawai'}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-slate-500">
+                            {profile.email || 'Email tidak tersedia'}
+                            {profile.job_title ? ` · ${profile.job_title}` : ''}
+                          </p>
+                        </div>
+                      </div>
+
+                      <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                        <span>Hak Akses</span>
+                        <select
+                          aria-label={`Role untuk ${profile.name || profile.email}`}
+                          value={isProfileAdmin ? 'Admin' : 'Pegawai'}
+                          disabled={isSelf || updatingProfileId === profile.id}
+                          onChange={(event) => updateEmployeeRole(profile, event.target.value)}
+                          className="min-w-32 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#014181] shadow-2xs outline-none transition focus:border-[#014181] disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60"
+                        >
+                          <option value="Pegawai">Pegawai</option>
+                          <option value="Admin">Admin</option>
+                        </select>
+                      </label>
+                    </article>
+                  );
+                })}
+              </div>
             ) : (
-              <p className="p-8 text-center text-xs text-slate-500">
-                {profiles.length ? 'Tidak ada akun yang cocok dengan pencarian.' : 'Belum ada akun terdaftar.'}
-              </p>
+              <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400">
+                  <Icon name="users" size={22} />
+                </span>
+                <p className="mt-3 text-xs font-bold text-slate-600">
+                  {profiles.length ? 'Tidak ada akun yang cocok dengan filter.' : 'Belum ada akun terdaftar.'}
+                </p>
+              </div>
             )}
           </section>
         </div>
       </div>
 
       {notice && (
-        <div className="fixed bottom-4 right-4 z-50 rounded-xl border-l-4 border-[#FF7401] bg-[#014181] px-4 py-3 text-xs font-semibold text-white shadow-lg" role="status">
-          {notice}
+        <div
+          className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-xl border-l-4 border-[#FF7401] bg-gradient-to-r from-[#014181] to-[#0A5AA3] px-4 py-3 text-xs font-semibold text-white shadow-xl"
+          role="status"
+        >
+          <span className="h-2 w-2 animate-ping rounded-full bg-[#FF7401]" />
+          <span>{notice}</span>
         </div>
       )}
 
