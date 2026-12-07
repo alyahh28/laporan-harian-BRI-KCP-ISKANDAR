@@ -18,6 +18,7 @@ const ActivityHistoryPage = React.lazy(() => import('./pages/activity/ActivityHi
 const TindakLanjutPage = React.lazy(() => import('./pages/tindaklanjut/TindakLanjutPage.jsx'));
 const EmployeeManagementPage = React.lazy(() => import('./pages/admin/EmployeeManagementPage.jsx'));
 const AdminLayout = React.lazy(() => import('./pages/admin/AdminLayout.jsx'));
+const EmployeeLayout = React.lazy(() => import('./components/EmployeeLayout.jsx'));
 const RMFT = React.lazy(() => import('./pages/RMFT/index.jsx'));
 const RMKREDIT = React.lazy(() => import('./pages/RMKREDIT/index.jsx'));
 const loadingFallback = (
@@ -190,11 +191,7 @@ export default function App() {
   };
 
   const requestLogout = () => {
-    if (isAdminRole(currentUser?.role)) {
-      setShowLogoutConfirmation(true);
-      return;
-    }
-    performLogout();
+    setShowLogoutConfirmation(true);
   };
 
   useEffect(() => {
@@ -327,7 +324,16 @@ export default function App() {
         <Route
           path="/rmft"
           element={currentUser ? (
-            <RMFT user={currentUser} onBack={() => navigate('/')} />
+            <RMFT
+              user={currentUser}
+              onBack={() => navigate('/')}
+              onLogout={requestLogout}
+              onUpdateUser={(updatedUser) => {
+                saveAuthSession(updatedUser);
+                setCurrentUser(updatedUser);
+                return updatedUser;
+              }}
+            />
           ) : (
             <Navigate to="/login" replace />
           )}
@@ -335,7 +341,16 @@ export default function App() {
         <Route
           path="/rmkredit"
           element={currentUser ? (
-            <RMKREDIT user={currentUser} onBack={() => navigate('/')} />
+            <RMKREDIT
+              user={currentUser}
+              onBack={() => navigate('/')}
+              onLogout={requestLogout}
+              onUpdateUser={(updatedUser) => {
+                saveAuthSession(updatedUser);
+                setCurrentUser(updatedUser);
+                return updatedUser;
+              }}
+            />
           ) : (
             <Navigate to="/login" replace />
           )}
@@ -349,10 +364,16 @@ export default function App() {
 
   return (
     <Suspense fallback={loadingFallback}>
-      {currentUser && isAdminRole(currentUser.role) ? (
-        <AdminLayout user={currentUser} onRequestLogout={requestLogout}>
-          {routes}
-        </AdminLayout>
+      {currentUser ? (
+        isAdminRole(currentUser.role) ? (
+          <AdminLayout user={currentUser} onRequestLogout={requestLogout}>
+            {routes}
+          </AdminLayout>
+        ) : (
+          <EmployeeLayout user={currentUser} onRequestLogout={requestLogout}>
+            {routes}
+          </EmployeeLayout>
+        )
       ) : routes}
       {showLogoutConfirmation && (
         <div
@@ -372,7 +393,9 @@ export default function App() {
               Konfirmasi Logout
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Apakah Anda yakin ingin keluar dari akun Admin?
+              {isAdminRole(currentUser?.role)
+                ? 'Apakah Anda yakin ingin keluar dari akun Admin?'
+                : 'Apakah Anda yakin ingin keluar dari aplikasi?'}
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button

@@ -9,7 +9,8 @@ import {
   syncTaskWithReport,
   TASK_STATUS,
 } from '../services/tindakLanjut.js';
-import Icon from './Icon.jsx';
+import Navbar from './Navbar.jsx';
+import ProfileModal from './ProfileModal.jsx';
 import PhotoLightbox from './reports/PhotoLightbox.jsx';
 import ReportDetailModal from './reports/ReportDetailModal.jsx';
 import ReportEditModal from './reports/ReportEditModal.jsx';
@@ -31,7 +32,8 @@ import {
 
 export default function TransactionForm({
   user,
-  onBack,
+  onLogout,
+  onUpdateUser,
   formType,
   title,
   transactionLabel,
@@ -46,7 +48,6 @@ export default function TransactionForm({
   const isAdmin = isAdminRole(userRole);
   const isAllReports = isAdmin && searchParams.get('scope') === 'all';
   const viewMode = isAllReports || searchParams.get('view') === 'reports' ? 'reports' : 'form';
-  const returnToDashboard = location.state?.returnToDashboard === true;
 
   const [linkedTask, setLinkedTask] = useState(() => location.state?.prefillTask || null);
   const [form, setForm] = useState(() => {
@@ -76,6 +77,7 @@ export default function TransactionForm({
   const [copiedId, setCopiedId] = useState(false);
   const [isLoadingReports, setIsLoadingReports] = useState(false);
   const [reportsLoadError, setReportsLoadError] = useState('');
+  const [showProfile, setShowProfile] = useState(false);
   const submitLockRef = useRef(false);
 
   const switchViewMode = (nextMode) => {
@@ -679,101 +681,14 @@ export default function TransactionForm({
       </div>
 
       <div className="relative z-10">
-        {/* Top Navbar Header */}
-        <header className={`${isAdmin ? 'relative lg:sticky lg:top-0' : 'sticky top-0'} z-30 w-full border-b border-slate-200/80 bg-white/82 shadow-[0_4px_20px_-8px_rgba(1,65,129,0.14)] backdrop-blur-xl transition-all duration-300 print:hidden`}>
-          <div className={`h-1 w-full ${isAdmin ? 'hidden bg-gradient-to-r from-[#0A5AA3] via-[#014181] to-[#FF7401] lg:block' : 'bg-gradient-to-r from-[#014181] via-[#0A5AA3] to-[#FF7401]'}`} />
-          <div
-            className={`${
-              viewMode === 'reports'
-                ? 'mx-auto w-full max-w-7xl px-3.5 sm:px-6'
-                : 'max-w-4xl mx-auto px-3.5 sm:px-6'
-            } py-2.5 sm:py-3 flex items-center justify-between gap-3`}
-          >
-            {/* Tombol Kembali & Konteks Halaman */}
-            <div className="flex min-w-0 items-center gap-2.5">
-              {viewMode === 'reports' ? (
-                <button
-                  type="button"
-                  onClick={() => (
-                    isAllReports || returnToDashboard ? onBack() : switchViewMode('form')
-                  )}
-                  className="group flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-bold text-[#014181] shadow-2xs transition-all hover:border-[#014181]/30 hover:bg-blue-50/60 active:scale-95"
-                  title={
-                    isAllReports || returnToDashboard
-                      ? 'Kembali ke dashboard'
-                      : 'Kembali ke Formulir Input'
-                  }
-                >
-                  <Icon name="arrowLeft" size={14} className="transition-transform group-hover:-translate-x-0.5" />
-                  <span>
-                    {isAllReports || returnToDashboard
-                      ? isAllReports ? 'Dashboard' : 'Dashboard'
-                      : 'Formulir'}
-                  </span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onBack}
-                  className="group flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-bold text-[#014181] shadow-2xs transition-all hover:border-[#014181]/30 hover:bg-blue-50/60 active:scale-95"
-                  title="Kembali ke Beranda"
-                >
-                  <Icon name="arrowLeft" size={14} className="transition-transform group-hover:-translate-x-0.5" />
-                  <span>Beranda</span>
-                </button>
-              )}
-
-              <div className="hidden min-w-0 border-l border-slate-200 pl-2.5 sm:block">
-                <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF7401]">
-                  {viewMode === 'reports' ? (isAllReports ? 'Arsip Laporan' : 'Daftar Laporan') : 'Input Laporan'}
-                </p>
-                <p className="truncate text-xs font-extrabold text-[#014181]">
-                  {isAllReports ? 'Semua Laporan RMFT & RM SME' : title}
-                </p>
-              </div>
-            </div>
-
-            {/* Toggle View & User Profile */}
-            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-              <button
-                type="button"
-                onClick={() => navigate('/tindak-lanjut')}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-orange-200/90 bg-orange-50/80 px-3 text-xs font-bold text-[#B34A02] transition-all hover:border-[#FF7401] hover:bg-orange-50 active:scale-95"
-                title="Buka menu Tindak Lanjut"
-              >
-                <Icon name="target" size={15} />
-                <span className="hidden sm:inline">Tindak Lanjut</span>
-              </button>
-
-              {/* User Profile Chip */}
-              <div className="flex h-10 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 p-1 pr-2.5 shadow-2xs sm:pr-3">
-                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#014181] to-[#0A5AA3] text-[11px] font-extrabold text-white">
-                  {user?.photo ? (
-                    <img
-                      src={user.photo}
-                      alt={user?.name || 'Foto'}
-                      className="h-full w-full rounded-lg object-cover"
-                    />
-                  ) : (
-                    user?.name?.slice(0, 2).toUpperCase() || 'RM'
-                  )}
-                  <span
-                    className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500"
-                    aria-hidden="true"
-                  />
-                </span>
-                <div className="hidden flex-col items-start text-left sm:flex">
-                  <span className="max-w-[120px] truncate text-xs font-extrabold leading-tight text-[#014181]">
-                    {user?.name || 'Insan BRILiaN'}
-                  </span>
-                  <span className="text-[10px] font-bold text-[#D95D00]">
-                    {user?.role || 'Pegawai'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
+        <Navbar
+          user={user}
+          onLogout={onLogout}
+          onOpenProfile={() => {
+            setShowProfile(true);
+            recordActivity(user, 'Membuka profil', 'Melihat detail profil');
+          }}
+        />
 
         {viewMode === 'reports' ? (
           <ReportListView
@@ -860,6 +775,18 @@ export default function TransactionForm({
         photoSrc={previewPhoto}
         onClose={() => setPreviewPhoto(null)}
       />
+
+      {showProfile && (
+        <ProfileModal
+          user={user}
+          onClose={() => setShowProfile(false)}
+          onSave={async (changes) => {
+            const updatedUser = onUpdateUser ? await onUpdateUser(changes) : changes;
+            setShowProfile(false);
+            return updatedUser;
+          }}
+        />
+      )}
     </main>
   );
 }

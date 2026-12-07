@@ -4,21 +4,23 @@ import Icon from './Icon.jsx';
 import { countActiveTasks } from '../services/tindakLanjut.js';
 import { isAdminRole } from '../config/rolesConfig.jsx';
 
-const EMPLOYEE_NAV_ITEMS = [
-  { label: 'Beranda', href: '/', icon: 'chart' },
-  { label: 'RMFT', href: '/rmft', icon: 'creditCard' },
-  { label: 'RM SME', href: '/rmkredit', icon: 'clipboard' },
-  { label: 'Tindak Lanjut', href: '/tindak-lanjut', icon: 'target' },
-  { label: 'Aktivitas', href: '/activity', icon: 'activity' },
-];
+function getPageMeta(pathname, search, isAdmin) {
+  const params = new URLSearchParams(search);
+  const isReportsView = params.get('view') === 'reports';
+  const isAllScope = params.get('scope') === 'all';
 
-function getAdminPageMeta(pathname, search) {
   if (pathname === '/') {
-    return {
-      title: 'Dashboard Eksekutif',
-      subtitle: 'Ringkasan performa & analitik cabang',
-      icon: 'chart',
-    };
+    return isAdmin
+      ? {
+          title: 'Dashboard Eksekutif',
+          subtitle: 'Ringkasan performa & analitik cabang',
+          icon: 'chart',
+        }
+      : {
+          title: 'Dashboard Pegawai',
+          subtitle: 'Ringkasan laporan harian & layanan RM',
+          icon: 'chart',
+        };
   }
   if (pathname === '/employees') {
     return {
@@ -30,28 +32,65 @@ function getAdminPageMeta(pathname, search) {
   if (pathname === '/tindak-lanjut') {
     return {
       title: 'Tindak Lanjut',
-      subtitle: 'Pemantauan antrean pekerjaan nasabah',
+      subtitle: isAdmin
+        ? 'Pemantauan antrean pekerjaan nasabah'
+        : 'Pekerjaan nasabah yang perlu ditindaklanjuti',
       icon: 'target',
     };
   }
   if (pathname === '/activity') {
     return {
-      title: 'Aktivitas Pengguna',
-      subtitle: 'Jejak audit & log aktivitas sistem',
+      title: isAdmin ? 'Aktivitas Pengguna' : 'Riwayat Aktivitas',
+      subtitle: isAdmin
+        ? 'Jejak audit & log aktivitas sistem'
+        : 'Catatan aktivitas akun Anda',
       icon: 'activity',
     };
   }
-  if ((pathname === '/rmft' || pathname === '/rmkredit') && new URLSearchParams(search).get('view') === 'reports') {
-    return {
-      title: 'Semua Laporan',
-      subtitle: 'Arsip laporan harian RMFT & RM SME',
-      icon: 'clipboard',
-    };
+  if (pathname === '/rmft') {
+    if (isAdmin && (isReportsView || isAllScope)) {
+      return {
+        title: 'Semua Laporan',
+        subtitle: 'Arsip laporan harian RMFT & RM SME',
+        icon: 'clipboard',
+      };
+    }
+    return isReportsView
+      ? {
+          title: 'Laporan RMFT',
+          subtitle: 'Daftar laporan Funding & Transaksi',
+          icon: 'clipboard',
+        }
+      : {
+          title: 'Input RMFT',
+          subtitle: 'Formulir laporan Funding & Transaksi',
+          icon: 'creditCard',
+        };
+  }
+  if (pathname === '/rmkredit') {
+    if (isAdmin && isAllScope) {
+      return {
+        title: 'Semua Laporan',
+        subtitle: 'Arsip laporan harian RMFT & RM SME',
+        icon: 'clipboard',
+      };
+    }
+    return isReportsView
+      ? {
+          title: 'Laporan RM SME',
+          subtitle: 'Daftar laporan layanan SME',
+          icon: 'clipboard',
+        }
+      : {
+          title: 'Input RM SME',
+          subtitle: 'Formulir laporan layanan SME',
+          icon: 'trendUp',
+        };
   }
   return {
-    title: 'Admin Console',
+    title: isAdmin ? 'Admin Console' : 'Workspace Pegawai',
     subtitle: 'BRI KCP Iskandar',
-    icon: 'shield',
+    icon: isAdmin ? 'shield' : 'user',
   };
 }
 
@@ -126,111 +165,36 @@ export default function Navbar({ user, onLogout, onOpenProfile }) {
     };
   }, [profileOpen]);
 
-  const adminMeta = getAdminPageMeta(location.pathname, location.search);
+  const pageMeta = getPageMeta(location.pathname, location.search, isAdmin);
   const isOnTindakLanjut = location.pathname === '/tindak-lanjut';
 
   return (
-    <header
-      className={`${
-        isAdmin ? 'relative lg:sticky lg:top-0' : 'sticky top-0'
-      } z-30 w-full border-b border-slate-200/80 bg-white/82 shadow-[0_4px_20px_-8px_rgba(1,65,129,0.14)] backdrop-blur-xl transition-all duration-300`}
-    >
-      {/* Garis Aksen Gradien BRI di Paling Atas */}
-      <div
-        className={`h-1 w-full ${
-          isAdmin
-            ? 'hidden bg-gradient-to-r from-[#0A5AA3] via-[#014181] to-[#FF7401] lg:block'
-            : 'bg-gradient-to-r from-[#014181] via-[#0A5AA3] to-[#FF7401]'
-        }`}
-      />
+    <header className="relative z-30 w-full border-b border-slate-200/80 bg-white/82 shadow-[0_4px_20px_-8px_rgba(1,65,129,0.14)] backdrop-blur-xl transition-all duration-300 lg:sticky lg:top-0 print:hidden">
+      {/* Garis Aksen Gradien BRI menyambung dengan Sidebar di Desktop */}
+      <div className="hidden h-1 w-full bg-gradient-to-r from-[#0A5AA3] via-[#014181] to-[#FF7401] lg:block" />
 
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3.5 py-2.5 sm:px-6 sm:py-3">
-        {/* ============ LEFT SECTION ============ */}
-        {isAdmin ? (
-          /* Mode Admin: Context Header & Breadcrumb (karena logo sudah ada di Sidebar) */
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#014181] to-[#0A5AA3] text-white shadow-sm shadow-blue-950/20">
-              <Icon name={adminMeta.icon} size={17} />
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                <Link to="/" className="transition hover:text-[#014181]">
-                  Admin
-                </Link>
-                <Icon name="chevronRight" size={11} className="text-slate-300" />
-                <span className="truncate text-[#FF7401]">{adminMeta.title}</span>
-              </div>
-              <p className="truncate text-xs font-extrabold text-[#014181] sm:text-sm">
-                {adminMeta.title}
-                <span className="ml-2 hidden text-[11px] font-medium text-slate-400 md:inline">
-                  · {adminMeta.subtitle}
-                </span>
-              </p>
+        {/* ============ LEFT SECTION: Context Header & Breadcrumb ============ */}
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#014181] to-[#0A5AA3] text-white shadow-sm shadow-blue-950/20">
+            <Icon name={pageMeta.icon} size={17} />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+              <Link to="/" className="transition hover:text-[#014181]">
+                {isAdmin ? 'Admin' : 'Pegawai'}
+              </Link>
+              <Icon name="chevronRight" size={11} className="text-slate-300" />
+              <span className="truncate text-[#FF7401]">{pageMeta.title}</span>
             </div>
+            <p className="truncate text-xs font-extrabold text-[#014181] sm:text-sm">
+              {pageMeta.title}
+              <span className="ml-2 hidden text-[11px] font-medium text-slate-400 md:inline">
+                · {pageMeta.subtitle}
+              </span>
+            </p>
           </div>
-        ) : (
-          /* Mode Pegawai: Brand Lockup Elegan */
-          <Link
-            to="/"
-            className="group flex min-w-0 items-center gap-2.5 rounded-2xl py-0.5 pr-2 transition"
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-xs transition group-hover:border-[#014181]/30 group-hover:shadow-sm">
-              <img
-                src="/Img/bri-logo.png"
-                alt="Bank BRI"
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <div className="min-w-0">
-              <span className="block truncate text-xs font-extrabold tracking-wide text-[#014181] sm:text-sm">
-                BRI RELATIONSHIP
-              </span>
-              <span className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#FF7401]" />
-                KCP Iskandar
-              </span>
-            </div>
-          </Link>
-        )}
-
-        {/* ============ CENTER SECTION (Pegawai Desktop Nav Pills) ============ */}
-        {!isAdmin && (
-          <nav
-            aria-label="Navigasi utama"
-            className="hidden items-center gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/75 p-1 lg:flex"
-          >
-            {EMPLOYEE_NAV_ITEMS.map((item) => {
-              const isActive = item.href === '/'
-                ? location.pathname === '/'
-                : location.pathname.startsWith(item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
-                    isActive
-                      ? 'bg-[#014181] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-white hover:text-[#014181]'
-                  }`}
-                >
-                  <Icon name={item.icon} size={14} />
-                  <span>{item.label}</span>
-                  {item.href === '/tindak-lanjut' && activeTaskCount > 0 && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
-                        isActive ? 'bg-[#FF7401] text-white' : 'bg-[#FF7401] text-white'
-                      }`}
-                    >
-                      {activeTaskCount}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
+        </div>
 
         {/* ============ RIGHT SECTION ============ */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
@@ -254,7 +218,7 @@ export default function Navbar({ user, onLogout, onOpenProfile }) {
               isOnTindakLanjut
                 ? 'border-[#FF7401] bg-[#FF7401] text-white shadow-sm shadow-orange-500/25'
                 : 'border-orange-200/90 bg-orange-50/75 text-[#B34A02] hover:border-[#FF7401] hover:bg-orange-50'
-            } ${!isAdmin ? 'lg:hidden' : ''}`}
+            }`}
             title="Buka menu Tindak Lanjut"
           >
             <Icon name="target" size={15} />

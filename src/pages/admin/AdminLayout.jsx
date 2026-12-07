@@ -65,7 +65,7 @@ export default function AdminLayout({ user, onRequestLogout, children }) {
 
   return (
     <div className="min-h-screen bg-[#DCEAF7] lg:flex">
-      <aside className="sticky top-0 z-40 overflow-hidden bg-gradient-to-b from-[#014181] via-[#002B58] to-[#001936] text-white shadow-xl lg:flex lg:h-screen lg:w-68 lg:shrink-0 lg:flex-col">
+      <aside className="sticky top-0 z-40 overflow-hidden bg-gradient-to-b from-[#014181] via-[#002B58] to-[#001936] text-white shadow-xl lg:flex lg:h-screen lg:w-68 lg:shrink-0 lg:flex-col print:hidden">
         {/* Garis aksen oranye tipis di sisi atas sidebar */}
         <div className="h-1 w-full bg-gradient-to-r from-[#FF7401] via-[#FF9B3D] to-[#0A5AA3]" />
 
